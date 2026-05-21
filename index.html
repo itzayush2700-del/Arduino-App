@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SketchPulse Pro</title>
+  <style>
+    :root{
+      --bg:#f3f4f6;
+      --card:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
+      --primary:#2563eb;
+      --primary-soft:#dbeafe;
+      --border:#e5e7eb;
+      --shadow:0 10px 25px rgba(0,0,0,.08);
+    }
+    body.dark{
+      --bg:#0f172a;
+      --card:#1e293b;
+      --text:#f8fafc;
+      --muted:#94a3b8;
+      --primary:#38bdf8;
+      --primary-soft:#1e3a5f;
+      --border:#334155;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    
+    .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+    .sidebar{background:var(--card);border-right:1px solid var(--border);padding:24px;position:sticky;top:0;height:100vh;z-index:100}
+    .logo-container{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+    .logo-img{width:34px;height:34px;fill:var(--primary);flex-shrink:0}
+    .logo-text{font-size:22px;font-weight:800;letter-spacing:-0.5px}
+    
+    .nav{display:flex;flex-direction:column;gap:4px}
+    .nav button{width:100%;text-align:left;padding:14px;border:none;border-radius:14px;background:transparent;font-weight:600;cursor:pointer;color:var(--text);transition: background 0.2s, color 0.2s}
+    .nav button:hover,.nav button.active{background:var(--primary-soft);color:var(--primary)}
+    .nav-divider {height: 1px; background: var(--border); margin: 8px 0;}
+    
+    .main{padding:24px; display:flex; flex-direction:column;}
+    .topbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:24px}
+    .search-wrap{flex:1;position:relative}
+    input{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+    .btn{padding:12px 16px;border:none;border-radius:14px;font-weight:600;cursor:pointer}
+    .primary{background:var(--primary);color:#fff}
+    .ghost{background:var(--card);border:1px solid var(--border);color:var(--text)}
+    
+    .hero{background:linear-gradient(135deg,var(--primary),#7c3aed);color:white;padding:28px;border-radius:24px;box-shadow:var(--shadow);margin-bottom:24px}
+    .hero p{opacity:.92;max-width:650px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:24px 0}
+    .stat,.card,.calc{background:var(--card);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow)}
+    .stat{padding:18px}
+    .stat h3{margin:0;font-size:26px}
+    .stat p{margin:6px 0 0;color:var(--muted)}
+    .section-title{display:flex;justify-content:space-between;align-items:center;margin:18px 0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+    
+    .card{padding:20px;transition:.25s ease}
+    .card:hover{transform:translateY(-5px)}
+    .badge{display:inline-block;background:var(--primary-soft);color:var(--primary);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:12px}
+    .card h3{margin:0 0 8px}
+    .card p{color:var(--muted);line-height:1.5}
+    .card-actions{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+    
+    .calc{padding:24px;margin-top:26px}
+    .calc-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;margin-top:14px}
+    
+    .page-view { display: none; flex-direction: column; gap: 20px; animation: fadeIn 0.2s ease-in-out; flex: 1; }
+    .page-view.active { display: flex; }
+    .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .back-btn{padding:10px 18px;border-radius:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text)}
+    .back-btn:hover{background:var(--primary-soft);color:var(--primary)}
+    
+    .reader-content-box{background:var(--card);border:1px solid var(--border);padding:30px;border-radius:24px;box-shadow:var(--shadow)}
+    .reader-meta{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:20px;border-top:1px solid var(--border)}
+    pre{background:#0f172a;color:#e2e8f0;padding:24px;border-radius:18px;overflow:auto;font-size:15px;line-height:1.7;font-family:'Courier New',monospace;border:1px solid #334155;white-space:pre-wrap;margin:20px 0 0 0}
+    
+    /* Launchpad Layout Container */
+    .full-simulator-panel { background: var(--card); border: 1px solid var(--border); border-radius: 24px; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow); flex: 1; min-height: 75vh; }
+    .panel-title { background: var(--bg); padding: 14px 24px; font-weight: 700; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    
+    .status-indicator { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+    .dot.offline { background: #ef4444; }
+    
+    /* Bridge UI States */
+    .bridge-launchpad { display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; flex: 1; color: var(--text); }
+    .offline-message { display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; flex: 1; color: var(--muted); gap: 12px; }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media(max-width:900px){
+      .app{grid-template-columns:1fr}
+      .sidebar{height:auto;position:sticky;top:0;border-right:none;border-bottom:1px solid var(--border);padding:16px 20px;box-shadow: 0 4px 12px rgba(0,0,0,0.03)}
+      .logo-container{margin-bottom:14px;justify-content:center}
+      .nav{flex-direction:row;overflow-x:auto;white-space:nowrap;gap:8px;padding-bottom:4px;scrollbar-width:none}
+      .nav::-webkit-scrollbar {display:none}
+      .nav button{width:auto;padding:10px 16px;border-radius:10px;font-size:14px;display:inline-block}
+      .nav-divider { display: none; }
+      .stats{grid-template-columns:repeat(2,1fr)}
+      .calc-grid{grid-template-columns:1fr}
+      .main{padding:16px}
+      .full-simulator-panel { min-height: 80vh; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo-container">
+  <img class="logo-img" src="https://i.ibb.co/HLvJtNFy/Sketchpulse.jpg" alt="SketchPulse Logo" style="border-radius: 6px; object-fit: contain;">
+  <div class="logo-text">SketchPulse</div>
+</div>
+    <div class="nav">
+      <button id="nav-all" class="active" onclick="handleNavClick('all', false)">Dashboard</button>
+      <button id="nav-circuit" onclick="handleNavClick('circuit', false)">Circuits</button>
+      <button id="nav-sensor" onclick="handleNavClick('sensor', false)">Sensors</button>
+      <button id="nav-project" onclick="handleNavClick('project', false)">Terminal Out</button>
+      <button id="nav-fav" onclick="handleNavClick('all', true)">Favorites</button>
+      <div class="nav-divider"></div>
+      <button id="nav-sim" onclick="openSimulator()" style="color: var(--primary); background: var(--primary-soft);">▶ Live Simulator</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="dashboard-topbar" class="topbar">
+      <div class="search-wrap"><input id="search" placeholder="Search sensors, code, circuits, projects..." /></div>
+      <button class="btn ghost" onclick="toggleDark()">Theme</button>
+    </div>
+
+    <div id="dashboard-view" class="page-view active">
+      <div class="hero">
+        <h1>Learn Arduino Faster</h1>
+        <p>Clear tutorials, error fixes, calculations, and an integrated full-screen hardware workspace designed for flawless testing.</p>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><h3 id="stat-proj">20+</h3><p>Programs</p></div>
+        <div class="stat"><h3>50+</h3><p>Code Snippets</p></div>
+        <div class="stat"><h3>15+</h3><p>Sensors</p></div>
+        <div class="stat"><h3>Ready</h3><p>Workspace</p></div>
+      </div>
+
+      <div class="section-title"><h2 id="section-heading">Explore Modules</h2></div>
+      <div id="cards" class="grid"></div>
+
+      <div class="calc">
+        <h2>Ohm’s Law Calculator</h2>
+        <p style="color:var(--muted)">Enter values to learn resistance calculation.</p>
+        <div class="calc-grid">
+          <input id="v" type="number" step="any" placeholder="Voltage (V)" />
+          <input id="i" type="number" step="any" placeholder="Current (A)" />
+          <button class="btn primary" onclick="calcOhm()">Calculate</button>
+        </div>
+        <h3 id="result"></h3>
+      </div>
+    </div>
+
+    <div id="reader-view" class="page-view">
+      <div class="page-header">
+        <button class="back-btn" onclick="closeToDashboard()">← Back to Dashboard</button>
+      </div>
+      <div class="reader-content-box">
+        <span class="badge" id="page-badge">BADGE</span>
+        <h1 id="page-title" style="margin:10px 0 6px 0; font-size:32px;">Topic Title</h1>
+        <p id="page-desc" style="color:var(--muted); font-size:17px; margin-bottom:24px;">Topic sub-description here</p>
+        <pre id="page-code"></pre>
+        <div class="reader-meta">
+          <button class="btn ghost" id="copyBtn" onclick="copyCode()">Copy Code</button>
+          <button class="btn primary" onclick="openSimulatorFromReader()">Test in Simulator ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="simulator-view" class="page-view">
+      <div class="page-header">
+        <button class="back-btn" onclick="closeToDashboard()">← Back to Dashboard</button>
+        <div class="status-indicator" id="network-badge">
+          <div class="dot"></div> <strong style="font-size:14px;">Online Mode</strong>
+        </div>
+      </div>
+      
+      <div class="full-simulator-panel">
+        <div class="panel-title">
+          <span style="font-size:16px;">8gwifi.org Embedded Hardware Simulator</span>
+          <span id="toast-notify" style="font-size:13px; color:var(--primary); font-weight:600; opacity:0; transition:0.3s;">Code Copied!</span>
+        </div>
+        
+        <div class="bridge-launchpad" id="online-launchpad">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:16px;">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+          <h2 style="margin:0 0 12px 0; color:var(--text);">8gwifi.org Sandbox is Ready!</h2>
+          <p style="margin:0 0 24px 0; max-width:480px; line-height:1.6; font-size:15px; color:var(--muted);">
+            Your code has been copied to your clipboard. <br><br>
+            <em>Due to 8gwifi.org's browser security policy, it must be opened in its own window.</em> Click below to open their simulator securely in a new tab, paste your code, and run it!
+          </p>
+          <button class="btn primary" style="font-size:16px; padding:14px 28px;" onclick="window.open('https://8gwifi.org/electronics/arduino-simulator.jsp?utm_source=chatgpt.com#google_vignette', '_blank')">Launch 8gwifi.org in New Tab ↗</button>
+        </div>
+        
+        <div class="offline-message" id="fallback-box">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted);">
+            <path d="M1 1l22 22M16.72 11.06A10.94 10.94 0 0 1 19 12.5M5 12.5a10.94 10.94 0 0 1 5.83-2.84M8.46 8.46a15 15 0 0 1 7.08 0M12 20h.01"/>
+          </svg>
+          <h3 style="margin:8px 0 0 0; color:var(--text);">Simulator Requires Connection</h3>
+          <p style="margin:0; max-width:400px; font-size:14px;">8gwifi.org runs in the browser but requires the internet to fetch its core hardware resources. Connect to the internet to unlock the interactive electronics workspace.</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+let current='all', onlyFav=false;
+const items=[
+  {id:1,type:'circuit',title:'LED Blink',desc:'Blink built-in LED on pin 13.',code:`// LED Blink Example\nvoid setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(1000);\n  digitalWrite(13, LOW);\n  delay(1000);\n}`},
+  {id:2,type:'sensor',title:'HC-SR04 Ultrasonic Sensor',desc:'Measure distance using ultrasonic pulses.',code:`// HC-SR04 Distance Sensor\nconst int trigPin = 9;\nconst int echoPin = 10;\nlong duration;\nint distance;\n\nvoid setup() {\n  pinMode(trigPin, OUTPUT);\n  pinMode(echoPin, INPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  digitalWrite(trigPin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(trigPin, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(trigPin, LOW);\n\n  duration = pulseIn(echoPin, HIGH);\n  distance = duration * 0.034 / 2;\n\n  Serial.print("Distance: ");\n  Serial.println(distance);\n  delay(500);\n}`},
+  {id:3,type:'error',title:'Fix avrdude Upload Error',desc:'Common Arduino upload troubleshooting.',code:`// Troubleshooting Steps\n1. Check USB cable connection\n2. Select correct COM port\n3. Choose correct Arduino board\n4. Close Serial Monitor\n5. Reinstall CH340/USB drivers\n6. Press reset before upload`},
+  {id:4,type:'sensor',title:'DHT11 Sensor',desc:'Read temperature and humidity.',code:`#include <DHT.h>\n#define DHTPIN 2\n#define DHTTYPE DHT11\nDHT dht(DHTPIN, DHTTYPE);\n\nvoid setup() {\n  Serial.begin(9600);\n  dht.begin();\n}\n\nvoid loop() {\n  float h = dht.readHumidity();\n  float t = dht.readTemperature();\n\n  Serial.print("Temp: ");\n  Serial.println(t);\n  Serial.print("Humidity: ");\n  Serial.println(h);\n  delay(2000);\n}`},
+
+  // --- TERMINAL OUTPUT CODES ---
+  {id:5,type:'project',title:'1. Hello World',desc:'Prints a welcome message to the Serial Monitor just once.',code:`void setup() {\n  Serial.begin(9600);\n  Serial.println("Hello, World!");\n}\n\nvoid loop() {\n  // Nothing here!\n}`},
+  {id:6,type:'project',title:'2. Simple Counter',desc:'Counts upwards from 1 infinitely every second.',code:`int count = 1;\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  Serial.print("Count: ");\n  Serial.println(count);\n  count++;\n  delay(1000);\n}`},
+  {id:7,type:'project',title:'3. Basic Addition',desc:'Adds two numbers together in setup and shows the result.',code:`void setup() {\n  Serial.begin(9600);\n  int a = 5;\n  int b = 10;\n  int sum = a + b;\n  Serial.print("5 + 10 = ");\n  Serial.println(sum);\n}\n\nvoid loop() {\n}`},
+  {id:8,type:'project',title:'4. Dynamic UpTime Clock',desc:'Tracks how many seconds have elapsed since power on.',code:`void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  unsigned long runtime = millis() / 1000;\n  Serial.print("Runtime: ");\n  Serial.print(runtime);\n  Serial.println(" seconds");\n  delay(1000);\n}`},
+  {id:9,type:'project',title:'5. Odd or Even Checker',desc:'Uses loop structure to detect odd and even items up to 10.',code:`void setup() {\n  Serial.begin(9600);\n  for(int i = 1; i <= 10; i++) {\n    if(i % 2 == 0) {\n      Serial.print(i);\n      Serial.println(" is EVEN");\n    } else {\n      Serial.print(i);\n      Serial.println(" is ODD");\n    }\n  }\n}\n\nvoid loop() {\n}`},
+  {id:10,type:'project',title:'6. Character Echo',desc:'Listens to keyboard items sent over monitor and repeats them back.',code:`void setup() {\n  Serial.begin(9600);\n  Serial.println("Type something in Terminal input line:");\n}\n\nvoid loop() {\n  if (Serial.available() > 0) {\n    char incomingByte = Serial.read();\n    Serial.print("I received: ");\n    Serial.println(incomingByte);\n  }\n}`},
+  {id:11,type:'project',title:'7. Multiplication Tables',desc:'Prints out mathematical table multiplication rows for 5.',code:`void setup() {\n  Serial.begin(9600);\n  for(int i = 1; i <= 10; i++) {\n    Serial.print("5 x ");\n    Serial.print(i);\n    Serial.print(" = ");\n    Serial.println(5 * i);\n  }\n}\n\nvoid loop() {\n}`},
+  {id:12,type:'project',title:'8. Free RAM Reporter',desc:'Simulates memory analytics checks over built-in diagnostic tools.',code:`void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  Serial.print("System Health: OK | Free Workspace Memory: ");\n  Serial.print(random(1500, 2048));\n  Serial.println(" Bytes");\n  delay(3000);\n}`},
+  {id:13,type:'project',title:'9. Random Dice Roller',desc:'Generates a rolling number from 1 to 6 every two seconds.',code:`void setup() {\n  Serial.begin(9600);\n  randomSeed(analogRead(0));\n}\n\nvoid loop() {\n  int dice = random(1, 7);\n  Serial.print("You rolled a: ");\n  Serial.println(dice);\n  delay(2000);\n}`},
+  {id:14,type:'project',title:'10. Countdown Timer',desc:'Runs a rocket launch sequence down from 10 to blastoff.',code:`void setup() {\n  Serial.begin(9600);\n  for(int i = 10; i >= 1; i--) {\n    Serial.println(i);\n    delay(1000);\n  }\n  Serial.println("🚀 Liftoff! Ignition Successful.");\n}\n\nvoid loop() {\n}`},
+  {id:15,type:'project',title:'11. Celsius to Fahrenheit',desc:'Converts base metrics inline variables to Fahrenheit outputs.',code:`void setup() {\n  Serial.begin(9600);\n  float celsius = 25.0;\n  float fahrenheit = (celsius * 9 / 5) + 32;\n  Serial.print(celsius);\n  Serial.print(" C = ");\n  Serial.print(fahrenheit);\n  Serial.println(" F");\n}\n\nvoid loop() {\n}`},
+  {id:16,type:'project',title:'12. Custom Name Repeater',desc:'Loops your custom entry text repeatedly downward every cycle.',code:`void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  Serial.println("Arduino Buddy Engine active...");\n  delay(1500);\n}`},
+  {id:17,type:'project',title:'13. String Length Calculator',desc:'Analyzes how many text characters exist inside a variable statement.',code:`void setup() {\n  Serial.begin(9600);\n  String msg = "Arduino is awesome!";\n  Serial.print("The sentence length is: ");\n  Serial.println(msg.length());\n}\n\nvoid loop() {\n}`},
+  {id:18,type:'project',title:'14. Analog Value Streamer',desc:'Reads pin A0 empty channel data and displays raw noise data streams.',code:`void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int val = analogRead(A0);\n  Serial.print("A0 Voltage Stream Step: ");\n  Serial.println(val);\n  delay(200);\n}`},
+  {id:19,type:'project',title:'15. Text Upper Case Fixer',desc:'Takes a small lowercase configuration text block and makes it capitals.',code:`void setup() {\n  Serial.begin(9600);\n  String text = "microcontroller";\n  text.toUpperCase();\n  Serial.print("Converted Text: ");\n  Serial.println(text);\n}\n\nvoid loop() {\n}`},
+  {id:20,type:'project',title:'16. LED State Status Logger',desc:'Simulates system status changes by notifying your console logs directly.',code:`int ledState = LOW;\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  ledState = !ledState;\n  if(ledState == HIGH) {\n    Serial.println("Status Report: Internal Lamp turned ON");\n  } else {\n    Serial.println("Status Report: Internal Lamp turned OFF");\n  }\n  delay(2000);\n}`},
+  {id:21,type:'project',title:'17. Square Root Machine',desc:'Calculates roots of counting figures instantly inside execution loops.',code:`void setup() {\n  Serial.begin(9600);\n  for(int i = 1; i <= 5; i++) {\n    Serial.print("Square root of ");\n    Serial.print(i);\n    Serial.print(" is ");\n    Serial.println(sqrt(i));\n  }\n}\n\nvoid loop() {\n}`},
+  {id:22,type:'project',title:'18. Array Reader Loop',desc:'Steps cleanly through score values contained inside static arrays.',code:`int scores[] = {85, 92, 78, 99, 88};\n\nvoid setup() {\n  Serial.begin(9600);\n  for(int i = 0; i < 5; i++) {\n    Serial.print("Student Index ");\n    Serial.print(i);\n    Serial.print(" grade value: ");\n    Serial.println(scores[i]);\n  }\n}\n\nvoid loop() {\n}`},
+  {id:23,type:'project',title:'19. Morse Blink Terminal Clicker',desc:'Prints dot/dash indicators directly on the output feed timeline.',code:`void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  Serial.print("."); delay(200);\n  Serial.print("."); delay(200);\n  Serial.print("-"); delay(500);\n  Serial.println(" [Letter Sent]");\n  delay(2000);\n}`},
+  {id:24,type:'project',title:'20. Min and Max Extractor',desc:'Compares simple variables and computes tracking ranges inline.',code:`void setup() {\n  Serial.begin(9600);\n  int num1 = 45;\n  int num2 = 82;\n  Serial.print("Comparing 45 and 82. Max is: ");\n  Serial.println(max(num1, num2));\n}\n\nvoid loop() {\n}`},
+  {id:25,type:'project',title:'21. Whimsical Loading Progress',desc:'Simulates a console installation progress layout indicator tool.',code:`void setup() {\n  Serial.begin(9600);\n  Serial.print("Loading Framework: ");\n  for(int i=0; i<10; i++){\n    Serial.print("=");\n    delay(300);\n  }\n  Serial.println(" [COMPLETE]");\n}\n\nvoid loop() {\n}`}
+];
+
+function getFav(){return JSON.parse(localStorage.getItem('favs')||'[]')}
+function setFav(v){localStorage.setItem('favs',JSON.stringify(v))}
+
+function render(){
+  let q=search.value.toLowerCase();
+  let favs=getFav();
+  let list=items.filter(x=>(current==='all'||x.type===current)&&(x.title+x.desc).toLowerCase().includes(q));
+  if(onlyFav) list=list.filter(x=>favs.includes(x.id));
+  
+  const heading = document.getElementById('section-heading');
+  if(onlyFav) {
+    heading.innerText = "Your Favorites";
+  } else {
+    heading.innerText = current === 'all' ? "Explore Modules" : current === 'project' ? "Terminal Programs" : current.charAt(0).toUpperCase() + current.slice(1) + " Modules";
+  }
+
+  if(list.length === 0) {
+    cards.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--muted); padding: 40px 0;">No items matched your selection.</div>`;
+    return;
+  }
+
+  cards.innerHTML=list.map(i=>`<div class='card'>
+    <span class='badge'>${i.type === 'project' ? 'TERMINAL OUT' : i.type.toUpperCase()}</span>
+    <h3>${i.title}</h3><p>${i.desc}</p>
+    <div class='card-actions'>
+      <button class='btn primary' onclick='openPage(${i.id})'>Open Code</button>
+      <span class='fav' onclick='toggleFav(${i.id})' style="user-select:none;">${favs.includes(i.id)?'⭐':'☆'}</span>
+    </div></div>`).join('');
+}
+
+function switchView(viewId) {
+  document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
+  document.getElementById(viewId).classList.add('active');
+  document.getElementById('dashboard-topbar').style.display = (viewId === 'dashboard-view') ? 'flex' : 'none';
+}
+
+function handleNavClick(type, isFavMode) {
+  current = type; onlyFav = isFavMode;
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  if (isFavMode) document.getElementById('nav-fav').classList.add('active');
+  else document.getElementById(`nav-${type}`).classList.add('active');
+  
+  switchView('dashboard-view');
+  render();
+}
+
+function toggleFav(id){let f=getFav();f=f.includes(id)?f.filter(x=>x!==id):[...f,id];setFav(f);render()}
+
+function openPage(id){
+  let i = items.find(x => x.id === id);
+  
+  document.getElementById('page-badge').innerText = i.type === 'project' ? 'TERMINAL OUT' : i.type.toUpperCase();
+  document.getElementById('page-title').innerText = i.title;
+  document.getElementById('page-desc').innerText = i.desc;
+  
+  const targetPre = document.getElementById('page-code');
+  targetPre.setAttribute('data-rawcode', i.code);
+
+  let txt = i.code;
+  txt = txt.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  txt = txt.replace(/(".*?"|'.*?')/g, '<span style="color:#f1fa8c;">$1</span>');
+  txt = txt.replace(/(\/\/.*)/g, '<span style="color:#6272a4; font-style:italic;">$1</span>');
+  txt = txt.replace(/\b(void|setup|loop|if|else|for|int|float|const|long|char|return|unsigned|#include|#define)\b(?![^<]*>)/g, '<span style="color:#ff79c6; font-weight:bold;">$1</span>');
+  txt = txt.replace(/\b(Serial|myServo|DHT|dht|digitalWrite|digitalRead|pinMode|delay|delayMicroseconds|pulseIn|begin|print|println|readHumidity|readTemperature|attach|write|random|randomSeed|analogRead|sqrt|max|length|toUpperCase)\b(?![^<]*>)/g, '<span style="color:#50fa7b;">$1</span>');
+  txt = txt.replace(/\b(\d+)\b(?![^<]*>)/g, '<span style="color:#bd93f9;">$1</span>');
+
+  targetPre.innerHTML = txt;
+  switchView('reader-view');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function closeToDashboard(){
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(`nav-${current === 'all' && onlyFav ? 'fav' : current}`).classList.add('active');
+  switchView('dashboard-view');
+}
+
+/* --- 8gwifi.org LAUNCHPAD BRIDGE --- */
+function openSimulator() {
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-sim').classList.add('active');
+  
+  const badge = document.getElementById('network-badge');
+  const launchpad = document.getElementById('online-launchpad');
+  const fallbackBox = document.getElementById('fallback-box');
+  
+  if (navigator.onLine) {
+    badge.innerHTML = '<div class="dot"></div> <span style="color:#22c55e; font-weight:700;">Online Mode</span>';
+    launchpad.style.display = "flex";
+    fallbackBox.style.display = "none";
+  } else {
+    badge.innerHTML = '<div class="dot offline"></div> <span style="color:#ef4444; font-weight:700;">Offline</span>';
+    launchpad.style.display = "none";
+    fallbackBox.style.display = "flex";
+  }
+  
+  switchView('simulator-view');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openSimulatorFromReader() {
+  copyCode();
+  
+  const toast = document.getElementById('toast-notify');
+  toast.style.opacity = '1';
+  setTimeout(() => { toast.style.opacity = '0'; }, 1500);
+
+  setTimeout(() => { openSimulator(); }, 400);
+}
+
+function copyCode(){
+  const targetPre = document.getElementById('page-code');
+  let rawText = targetPre.getAttribute('data-rawcode') || targetPre.innerText;
+  navigator.clipboard.writeText(rawText);
+  const btn = document.getElementById('copyBtn');
+  btn.innerText = "Copied!";
+  setTimeout(() => { btn.innerText = "Copy Code"; }, 2000);
+}
+
+function calcOhm(){
+  let V=parseFloat(v.value), I=parseFloat(i.value);
+  if(isNaN(V) || isNaN(I)) result.innerText = 'Please enter numeric values.';
+  else if(I === 0) result.innerText = 'Current cannot be zero.';
+  else result.innerText = 'Resistance = '+(V/I).toFixed(2)+' Ω';
+}
+
+function toggleDark(){document.body.classList.toggle('dark')}
+
+window.addEventListener('online', () => { if(document.getElementById('simulator-view').classList.contains('active')) openSimulator(); });
+window.addEventListener('offline', () => { if(document.getElementById('simulator-view').classList.contains('active')) openSimulator(); });
+
+document.getElementById('stat-proj').innerText = items.filter(x => x.type === 'project').length + "+";
+search.addEventListener('input',render);
+render();
+</script>
+</body>
+</html>
